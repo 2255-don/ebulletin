@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/grade.dart';
 import '../../models/student.dart';
 import '../../models/subject.dart';
-import '../../services/grade_service.dart';
+import '../../services/grade_service.dart' show DuplicateGradeException, GradeService;
 import '../../services/student_service.dart';
 import '../../services/subject_service.dart';
 import '../../utils/constants.dart';
@@ -327,29 +327,49 @@ class _GradeFormState extends State<_GradeForm> {
     setState(() => _saving = true);
     final note = double.parse(_noteCtrl.text);
 
-    if (widget.grade == null) {
-      await _service.add(
-        studentId: _studentId!,
-        subjectId: _subjectId!,
-        note: note,
-        periode: _periode,
-        appreciation: _appCtrl.text.trim(),
-      );
-    } else {
-      await _service.update(
-        widget.grade!.copyWith(
-          studentId: _studentId,
-          subjectId: _subjectId,
+    try {
+      if (widget.grade == null) {
+        await _service.add(
+          studentId: _studentId!,
+          subjectId: _subjectId!,
           note: note,
           periode: _periode,
           appreciation: _appCtrl.text.trim(),
+        );
+      } else {
+        await _service.update(
+          widget.grade!.copyWith(
+            studentId: _studentId,
+            subjectId: _subjectId,
+            note: note,
+            periode: _periode,
+            appreciation: _appCtrl.text.trim(),
+          ),
+        );
+      }
+
+      if (mounted) {
+        Navigator.pop(context);
+        widget.onSaved();
+      }
+    } on DuplicateGradeException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+      setState(() => _saving = false);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Une erreur est survenue pendant l\'enregistrement.'),
         ),
       );
-    }
-
-    if (mounted) {
-      Navigator.pop(context);
-      widget.onSaved();
+      setState(() => _saving = false);
     }
   }
 
