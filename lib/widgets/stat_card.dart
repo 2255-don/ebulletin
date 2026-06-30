@@ -17,24 +17,43 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 36, color: color),
-            const SizedBox(height: 8),
-            Text(
-              '$value',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxHeight < 120;
+          final iconSize = compact ? 28.0 : 36.0;
+          final valueFontSize = compact ? 22.0 : 28.0;
+          final spacing = compact ? 6.0 : 8.0;
+          final padding = compact ? 12.0 : 16.0;
+
+          return Padding(
+            padding: EdgeInsets.all(padding),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: iconSize, color: color),
+                SizedBox(height: spacing),
+                FittedBox(
+                  child: Text(
+                    '$value',
+                    style: TextStyle(
+                      fontSize: valueFontSize,
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                  ),
+                ),
+                SizedBox(height: spacing / 2),
+                Text(
+                  label,
+                  style: const TextStyle(color: Colors.grey),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            Text(label, style: const TextStyle(color: Colors.grey)),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

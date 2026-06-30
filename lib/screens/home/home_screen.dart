@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
-                childAspectRatio: 1.3,
+                childAspectRatio: 1.05,
                 children: [
                   StatCard(
                     label: 'Eleves',
