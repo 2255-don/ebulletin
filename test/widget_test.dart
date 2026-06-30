@@ -1,30 +1,44 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:ebulletin/app.dart';
+import 'package:ebulletin/models/grade.dart';
+import 'package:ebulletin/models/student.dart';
+import 'package:ebulletin/models/subject.dart';
+import 'package:ebulletin/services/subject_service.dart';
+import 'package:ebulletin/utils/constants.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:ebulletin/main.dart';
+import 'package:hive/hive.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUpAll(() async {
+    final tempDir = await Directory.systemTemp.createTemp('ebulletin_test_');
+    Hive.init(tempDir.path);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    if (!Hive.isAdapterRegistered(0)) {
+      Hive.registerAdapter(StudentAdapter());
+    }
+    if (!Hive.isAdapterRegistered(1)) {
+      Hive.registerAdapter(SubjectAdapter());
+    }
+    if (!Hive.isAdapterRegistered(2)) {
+      Hive.registerAdapter(GradeAdapter());
+    }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await Hive.openBox<Student>(AppConstants.studentsBox);
+    await Hive.openBox<Subject>(AppConstants.subjectsBox);
+    await Hive.openBox<Grade>(AppConstants.gradesBox);
+    await SubjectService().initDefaults();
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  tearDownAll(() async {
+    await Hive.close();
+  });
+
+  testWidgets('renders dashboard shell', (WidgetTester tester) async {
+    await tester.pumpWidget(const EBulletinApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tableau de bord'), findsOneWidget);
+    expect(find.text('eBulletin'), findsOneWidget);
   });
 }
