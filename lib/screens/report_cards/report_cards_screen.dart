@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../../models/report_card.dart';
 import '../../models/student.dart';
 import '../../services/grade_service.dart';
+import '../../services/report_card_pdf_service.dart';
 import '../../services/report_card_service.dart';
 import '../../services/student_service.dart';
 import '../../services/subject_service.dart';
@@ -18,6 +20,7 @@ class ReportCardsScreen extends StatefulWidget {
 
 class _ReportCardsScreenState extends State<ReportCardsScreen> {
   late final ReportCardService _rcService;
+  final _pdfService = ReportCardPdfService();
   final _studentService = StudentService();
 
   List<Student> _students = [];
@@ -57,6 +60,31 @@ class _ReportCardsScreenState extends State<ReportCardsScreen> {
     });
   }
 
+  Future<void> _printReportCard() async {
+    final reportCard = _reportCard;
+    if (reportCard == null) {
+      return;
+    }
+
+    try {
+      final pdfBytes = await _pdfService.build(
+        reportCard: reportCard,
+        rang: _rang,
+      );
+
+      await Printing.layoutPdf(onLayout: (_) async => pdfBytes);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Impossible de generer le PDF pour le moment.'),
+        ),
+      );
+    }
+  }
+
   Color _mentionColor(String mention) {
     switch (mention) {
       case 'Tres Bien':
@@ -92,9 +120,7 @@ class _ReportCardsScreenState extends State<ReportCardsScreen> {
             IconButton(
               icon: const Icon(Icons.print),
               tooltip: 'Imprimer',
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Impression en cours...')),
-              ),
+              onPressed: _printReportCard,
             ),
         ],
       ),
